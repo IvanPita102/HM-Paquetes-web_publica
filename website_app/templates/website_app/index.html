@@ -63,7 +63,7 @@
 
     {% include "cotizacion.html" %}
 
-    {% include "servicios.html" %}
+    {% include "Servicios.html" %}
 
     {% include "pq_elegirnos.html" %}
 
@@ -200,38 +200,20 @@
 
 
     async function loadShipmentDetails(cod) {
-            try {
-                const response = await fetch(`shipmentDetails/${cod}/`);
+            const response = await fetch(`shipmentDetails/${cod}/`);
 
-                // Verificar el Content-Type antes de intentar parsear JSON
-                const contentType = response.headers.get('content-type');
-                if (!contentType || !contentType.includes('application/json')) {
-                    // Si no es JSON, probablemente es HTML (página de error)
-                    const text = await response.text();
-                    throw new Error(`Error del servidor: Se recibió una respuesta no válida. Por favor, intente nuevamente.`);
-                }
-
-                let data;
-                try {
-                    data = await response.json();
-                } catch (jsonError) {
-                    // Si falla el parsing JSON, probablemente recibimos HTML
-                    throw new Error('Error al procesar la respuesta del servidor. Por favor, intente nuevamente.');
-                }
+            if (!response.ok) {
+                const data = await response.json();
                 
-                if (!response.ok) {
-                    throw new Error(data.error || `Error HTTP: ${response.status}`);
-                }
-
-                if (!data?.historial) {
-                    throw new Error(data?.error || 'No pudo recuperar los detalles del envío.');
-                }
-
-                return data;
-            } catch (error) {
-                // Re-lanzar el error para que sea manejado por el llamador
-                throw error;
+                throw new Error(data.error || `Error HTTP: ${response.status}`);
             }
+
+            const data = await response.json();
+            if (!data?.historial) {
+                throw new Error(data?.error || 'No pudo recuperar los detalles del envío.');
+            }
+
+            return data;
     }
 
     function createTimeline(data) {
@@ -272,29 +254,22 @@
 
     // Función para mostrar los detalles del envío
     function showShipmentDetails(shipment) {
-        // Validación defensiva
-        if (!shipment || !shipment.envio) {
-            showError('Los datos del envío no están disponibles.');
-            return;
-        }
-        
-        const estado = shipment.envio.estado || 'Desconocido';
         const statusClass = {
             'No Recibido': 'warning',
             'Recibido': 'info',
             'En Trayecto': 'info',
             'Entregado': 'success',
             'Enviado': 'info'
-        }[estado] || 'secondary';
+        }[shipment.envio.estado] || 'secondary';
 
         let interfaz = `
             <div class="card mb-4">
                 <div class="card-body">
-                    <h6 class="card-title mb-4">Detalles del Envío: ${shipment.envio.codigo || 'N/A'}</h6>
+                    <h6 class="card-title mb-4">Detalles del Envío: ${shipment.envio.codigo}</h6>
                     <div class="row mb-3 align-items-center">
                         <div class="col-6">
                             <p class="mb-1 text-muted">Estado Actual:</p>
-                            <span class="badge badge-${statusClass} p-2">${estado}</span>
+                            <span class="badge badge-${statusClass} p-2">${shipment.envio.estado}</span>
                         </div>
                         <div class="col-6 text-right">
                             <p class="mb-1 text-muted">Días restantes:</p>
@@ -302,7 +277,7 @@
                         </div>
                     </div>
                     
-                    ${(shipment.envio.almacen && estado != "Entregado") ? `
+                    ${(shipment.envio.almacen && shipment.envio.estado != "Entregado") ? `
                         <div class="row mb-3">
                             <div class="col-12">
                                 <p class="mb-1"><strong>Almacén Actual:</strong> ${shipment.envio.almacen}</p>
@@ -310,10 +285,9 @@
                         </div>
                     ` : ''}
 
-                    ${(estado === "Entregado" && shipment.envio.foto_confirmacion) ? `
+                    ${(shipment.envio.estado === "Entregado" && shipment.envio.foto_confirmacion) ? `
                         <div class="col-12 text-center mt-3">
-                            <h6>Evidencia de Entrega:</h6>
-                            <img class="img-fluid" src="${'http://72.60.114.241/media/' + shipment.envio.foto_confirmacion}" alt="Foto de Entrega" style="max-height: 200px; object-fit: cover;">
+                            <h6>El envio fue entregado</h6>
                         </div>
                     ` : ''}
                 </div>
