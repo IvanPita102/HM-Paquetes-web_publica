@@ -96,14 +96,35 @@ def shipment_details(request, cod):
         tipo = None
         
         for item in items:
-            doc = item.documento 
-            
-            if doc is None:
-                logger.info(f"Advertencia: Documento no resuelto para ItemDocumento ID: {item.id}. Omitiendo item.")
+            ct = item.documento_type
+            if ct is None:
+                logger.warning(
+                    "ItemDocumento id=%s sin documento_type; se omite.",
+                    item.pk,
+                )
+                continue
+            model_cls = ct.model_class()
+            if model_cls is None:
+                logger.warning(
+                    "ItemDocumento id=%s: ContentType id=%s (%s) sin modelo en el registro de Django; se omite.",
+                    item.pk,
+                    ct.pk,
+                    ct,
+                )
+                continue
+            try:
+                doc = model_cls.objects.get(pk=item.documento_id)
+            except model_cls.DoesNotExist:
+                logger.info(
+                    "Documento inexistente para ItemDocumento ID: %s (modelo %s, pk=%s). Omitiendo.",
+                    item.pk,
+                    ct.model,
+                    item.documento_id,
+                )
                 continue
 
             # datos básicos
-            tipo = item.documento_type.model
+            tipo = ct.model
             evento = "Desconocido"
             detalle = ""
             
