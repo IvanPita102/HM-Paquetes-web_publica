@@ -142,7 +142,7 @@ def shipment_details(request, cod):
                 locacion_origen_nombre = getattr(getattr(doc, 'locacion_origen', None), 'nombre', 'Desconocido')
                 locacion_destino_nombre = getattr(getattr(doc, 'locacion_destino', None), 'nombre', 'Desconocido')
 
-                detalle = f"""El envio a arribado al almacén <strong>{locacion_destino_nombre}</strong> transferido desde el almacén <strong>{locacion_origen_nombre}</strong>."""
+                detalle = f"""El envío ha sido transferido del almacén <strong>{locacion_origen_nombre}</strong> al almacén <strong>{locacion_destino_nombre}</strong>."""
 
             elif tipo == 'despachomensajero':
                 locacion_origen_nombre = getattr(getattr(doc, 'locacion_origen', None), 'nombre', 'Desconocido')
